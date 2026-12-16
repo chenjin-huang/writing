@@ -1,16 +1,25 @@
 title: Letting an AI agent team write robot code without grading its own homework
-description: What a spec-first, gate-checked agent workflow caught on its first robotics milestone
-tags: [robotics, ai, programming, machinelearning]   # dev.to allows at most 4
-hashnode_tags: [Robotics, AI, Machine Learning, Software Engineering]
+description: What a spec-first, gate-checked agent workflow caught on its first robotics
+  milestone
+tags:
+- robotics
+- ai
+- programming
+- machinelearning
+hashnode_tags:
+- Robotics
+- AI
+- Machine Learning
+- Software Engineering
 canonical_url: https://medium.com/@cjhuanglab/letting-an-ai-agent-team-write-robot-code-without-grading-its-own-homework-d87f7d0fb6c6
 canonical_name: Medium
-publish: true            # false = push as draft (dev.to) / skip (Hashnode)
+publish: true
 platforms:
   medium:
     url: https://medium.com/@cjhuanglab/letting-an-ai-agent-team-write-robot-code-without-grading-its-own-homework-d87f7d0fb6c6
   devto:
-    id: null             # fill in with: python publish.py devto-list
+    id: 5285889
     url: https://dev.to/cjhuanglab/letting-an-ai-agent-team-write-robot-code-without-grading-its-own-homework-35gd
   hashnode:
-    id: null             # set automatically after the first push
+    id: null
     url: null
