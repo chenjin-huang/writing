@@ -1,0 +1,26 @@
+title: A hand-eye calibration that can't say "I don't know"
+description: Milestone 2 of my vision-guided robot cell. The solver passed every check,
+  but with too little pose variety it returned a believable wrong answer.
+tags:
+- robotics
+- computervision
+- opencv
+- ai
+hashnode_tags:
+- Robotics
+- Computer Vision
+- OpenCV
+- AI
+- Machine Learning
+canonical_url: https://medium.com/@cjhuanglab/a-hand-eye-calibration-that-cant-say-i-don-t-know-7044297954c6
+canonical_name: Medium
+publish: true
+platforms:
+  medium:
+    url: https://medium.com/@cjhuanglab/a-hand-eye-calibration-that-cant-say-i-don-t-know-7044297954c6
+  devto:
+    id: 5294186
+    url: https://dev.to/cjhuanglab/a-hand-eye-calibration-that-cant-say-i-dont-know-jfk
+  hashnode:
+    id: null
+    url: null
