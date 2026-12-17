@@ -1,16 +1,10 @@
-The camera in this project is fixed above the table, and the SO-101 arm works below it.
-
-Before the arm can pick anything the camera sees, the system has to know exactly where the camera is relative to the robot base.
-
-That is hand-eye calibration, and milestone 2 of 8 (N2) does it in simulation, where the true camera pose is known, so the error can be measured exactly.
+The camera in this project is fixed above the table, and the SO-101 arm works below it. Before the arm can pick anything the camera sees, the system has to know exactly where the camera is relative to the robot base. That is hand-eye calibration, and milestone 2 of 8 (N2) does it in simulation, where the true camera pose is known, so the error can be measured exactly.
 
 The calibration passed its gate. The most useful result, though, came from a stress test that isn't gated.
 
 ## The finding: a plausible wrong answer
 
-Hand-eye calibration needs the gripper to visit poses with different orientations.
-
-In one stress condition, all 15 poses of a trial differ by at most 7.2° in orientation, too little to solve the problem reliably.
+Hand-eye calibration needs the gripper to visit poses with different orientations. In one stress condition, all 15 poses of a trial differ by at most 7.2° in orientation, too little to solve the problem reliably.
 
 Nobody said no. On those 5 trials, all three solvers returned an answer every time, with no exception raised. Only Tsai's trials logged "Not enough informative motions" (twice, in OpenCV's log), and Tsai still returned an answer; Park and ours gave no warning at all. A warning that only appears in a log is effectively no warning, which is why the real-arm milestone (N5) must refuse or warn in a way the caller sees.
 
@@ -24,25 +18,15 @@ Nobody said no. On those 5 trials, all three solvers returned an answer every ti
 
 *Left: 15 calibration poses at many angles. Right: nearly parallel poses, too little rotation to calibrate.*
 
-Tsai's answer is obviously wrong, so nobody would use it.
+Tsai's answer is obviously wrong, so nobody would use it. Park's (about 5–13 mm) and ours (2.9–8.2 mm) are the dangerous case: plausibly wrong, with no warning to the caller. Two of the three solvers gave believable wrong answers.
 
-Park's (about 5–13 mm) and ours (2.9–8.2 mm) are the dangerous case: plausibly wrong, with no warning to the caller.
+Ours never crossed the failure line, but that is not a success: a camera pose that is 4 mm off looks fine, and every pick would then miss by several millimetres (the 95th-percentile error on table points was 6.9 mm).
 
-Two of the three solvers gave believable wrong answers.
-
-Ours never crossed the failure line, but that is not a success: a camera pose that is 4 mm off looks fine,
-
-and every pick would then miss by several millimetres (the 95th-percentile error on table points was 6.9 mm).
-
-A calibration routine should recognise that the poses don't contain enough rotation and refuse to answer.
-
-According to the builder's notes, this one only detects the extreme case (all rotations about a single axis). I decided that the spec for the real-arm milestone, N5, must require detecting near-degenerate pose sets: the solver has to refuse, or warn in a way the caller sees.
+A calibration routine should recognise that the poses don't contain enough rotation and refuse to answer. According to the builder's notes, this one only detects the extreme case (all rotations about a single axis). I decided that the spec for the real-arm milestone, N5, must require detecting near-degenerate pose sets: the solver has to refuse, or warn in a way the caller sees.
 
 ## The gate
 
-20 calibration trials, each with a new random camera pose (0.5–0.8 m above the table, tilted 0–30°), a new random board mount, 15 robot poses, image noise and joint-reading noise.
-
-An independent evaluator ran it once, on a fresh random seed (2950764998), and measured errors against the true camera pose.
+20 calibration trials, each with a new random camera pose (0.5–0.8 m above the table, tilted 0–30°), a new random board mount, 15 robot poses, image noise and joint-reading noise. An independent evaluator ran it once, on a fresh random seed (2950764998), and measured errors against the true camera pose.
 
 | Check | Pass if | Measured |
 |---|---|---|
@@ -66,9 +50,7 @@ On the same 20 trials, OpenCV's two classic methods:
 | Tsai (OpenCV) | 0.535 mm | 0.054° | 1.211 mm | 0.048 s |
 | Park (OpenCV) | 0.606 mm | 0.043° | 0.739 mm | 0.039 s |
 
-It is about OpenCV's level: slightly worse on position, better than Tsai on table points (0.80 vs 1.21 mm).
-
-Rotation is also slightly worse than both, and on table points it is close to Park's (0.80 vs 0.74 mm).
+It is about OpenCV's level: slightly worse on position, better than Tsai on table points (0.80 vs 1.21 mm). Rotation is also slightly worse than both, and on table points it is close to Park's (0.80 vs 0.74 mm).
 
 The gate only asked it to stay within 1.5× of the better OpenCV method, and it did, but that cross-check had the least margin of all the checks.
 
@@ -76,11 +58,7 @@ Under 3× noise (stress, not gated) it was the weakest of the three on table poi
 
 ## A gap in the spec
 
-The function receives the board layout as a `board` dictionary. The spec said what it contains (dictionary, squares, square and marker size)
-
-but not the key names. The builder's first smoke test failed because the harness used `square_length_m` and `marker_length_m`;
-
-the builder then made the solver accept several spellings. That works, but it is a guess, not an interface.
+The function receives the board layout as a `board` dictionary. The spec said what it contains (dictionary, squares, square and marker size) but not the key names. The builder's first smoke test failed because the harness used `square_length_m` and `marker_length_m`; the builder then made the solver accept several spellings. That works, but it is a guess, not an interface.
 
 I decided that from N3 on, every spec defines its input formats down to key names, units and shapes.
 
@@ -94,9 +72,7 @@ I decided that from N3 on, every spec defines its input formats down to key name
 
 ## What simulation doesn't show
 
-Here the camera has no lens distortion, its intrinsics are known exactly, and the board is perfectly flat and printed.
-
-The real camera and arm come in N5, where these errors will be larger.
+Here the camera has no lens distortion, its intrinsics are known exactly, and the board is perfectly flat and printed. The real camera and arm come in N5, where these errors will be larger.
 
 Code, spec and the full gate results: https://github.com/chenjin-huang/vision-robot-cell
 
