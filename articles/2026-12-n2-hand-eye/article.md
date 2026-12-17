@@ -18,6 +18,10 @@ Nobody said no. On those 5 trials, all three solvers returned an answer every ti
 
 *Left: 15 calibration poses at many angles. Right: nearly parallel poses, too little rotation to calibrate.*
 
+![The same poses in motion](https://raw.githubusercontent.com/chenjin-huang/vision-robot-cell/main/posts/N2/media/n2_pose_variety_wide.gif)
+
+*The same poses in motion: each outline stays where the board was. (Right: zoomed in about 1.8×.)*
+
 Tsai's answer is obviously wrong, so nobody would use it. Park's (about 5–13 mm) and ours (2.9–8.2 mm) are the dangerous case: plausibly wrong, with no warning to the caller. Two of the three solvers gave believable wrong answers.
 
 Ours never crossed the failure line, but that is not a success: a camera pose that is 4 mm off looks fine, and every pick would then miss by several millimetres (in those low-variety trials, the 95th-percentile error on table points was 6.9 mm).
