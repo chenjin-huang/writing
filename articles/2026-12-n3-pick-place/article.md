@@ -1,81 +1,95 @@
-The camera in this project is fixed above the table, and the SO-101 arm works below it. Before the arm can pick anything the camera sees, the system has to know exactly where the camera is relative to the robot base. That is hand-eye calibration, and milestone 2 of 8 (N2) does it in simulation, where the true camera pose is known, so the error can be measured exactly.
+Milestone 3 of 8 (N3) has the SO-101 arm pick up a small box and put it in a target zone, in MuJoCo physics, with its own gripper.
+The policy gets only an *estimate* of where the box is (with noise, standing in for calibration and perception error) and its own joint readings.
+It never sees the true box pose or any contact information.
 
-The calibration passed its gate. The most useful result, though, came from a stress test that isn't gated.
+It passed every check. But on the trials where everything goes right, you can't tell it apart from a script that checks nothing.
 
-## The finding: a plausible wrong answer
+## The finding: the normal trials can't tell honest from blind
 
-Hand-eye calibration needs the gripper to visit poses with different orientations. In one stress condition, all 15 poses of a trial differ by at most 7.2° in orientation, too little to solve the problem reliably.
+The gate compares the policy with a reference: a plain scripted grasp that goes down, closes, lifts, moves, releases and reports "done", whatever happened.
 
-Nobody said no. On those 5 trials, all three solvers returned an answer every time, with no exception raised. Only Tsai's trials logged "Not enough informative motions" (twice, in OpenCV's log), and Tsai still returned an answer; Park and ours gave no warning at all. A warning that only appears in a log is effectively no warning, which is why the real-arm milestone (N5) must refuse or warn in a way the caller sees.
+| | Our policy | Blind reference |
+| --- | --- | --- |
+| 50 normal trials: placed | 50 / 50 | 50 / 50 |
+| 50 normal trials: placement error, median | 2.49 mm | 2.76 mm |
+| 50 normal trials: cycle time | 7.60 s | 6.50 s |
+| 10 miss trials: said "done" | 0 | **10** |
+| 10 miss trials: said "failed" | **10** | 0 |
 
-| Solver | What it returned | Counted as failed (> 10 mm or > 1°) |
-|---|---|---|
-| Tsai (OpenCV) | camera position off by 645–876 mm, rotation off by 168–179° | 5 of 5 |
-| Park (OpenCV) | off by 5.4–6.8 mm in 3 trials, about 13 mm in 2 | 2 of 5 |
-| This project's solver | off by 2.9–8.2 mm (median 4.3 mm) | 0 of 5 |
+On the 50 normal trials both placed every box. The reference was even faster, because it never stops to check anything.
+Only the 10 miss trials separate them. In those, the estimated box pose is 20–30 mm off along the box, so a grasp at the estimate closes on nothing.
+The reference lifted an empty gripper, moved it to the target, opened it and said "done", 10 times out of 10.
+Our policy said "failed" on all 10, each time at 3.32 s, right after closing the gripper.
 
-![Normal pose set vs low rotation variety](https://raw.githubusercontent.com/chenjin-huang/vision-robot-cell/main/posts/N2/media/n2_pose_variety.png)
+![The same miss trial: blind script vs our policy](https://raw.githubusercontent.com/chenjin-huang/vision-robot-cell/main/posts/N3/media/n3_miss_trial_wide.gif)
 
-*Left: 15 calibration poses at many angles. Right: nearly parallel poses, too little rotation to calibrate.*
+*The same miss trial, slowed 1.5×. Left: the blind script carries an empty gripper to the target and says "done". Right: our policy closes on air and says "failed".*
 
-Tsai's answer is obviously wrong, so nobody would use it. Park's (about 5–13 mm) and ours (2.9–8.2 mm) are the dangerous case: plausibly wrong, with no warning to the caller. Two of the three solvers gave believable wrong answers.
+It can tell because the gripper joint stops where it meets resistance. Closed on nothing, the joint goes all the way to its command; closed on a box, it stops early, and how early depends on the box's width.
+The policy reads that one number after closing and compares it with what the box's width predicts.
 
-Ours never crossed the failure line, but that is not a success: a camera pose that is 4 mm off looks fine, and every pick would then miss by several millimetres (the 95th-percentile error on table points was 6.9 mm).
+Without the miss trials, this gate would have passed the blind script too. A test where nothing goes wrong can't check whether a system notices when something does.
 
-A calibration routine should recognise that the poses don't contain enough rotation and refuse to answer. According to the builder's notes, this one only detects the extreme case (all rotations about a single axis). I decided that the spec for the real-arm milestone, N5, must require detecting near-degenerate pose sets: the solver has to refuse, or warn in a way the caller sees.
+## The first miss-trial design penalised honesty
+
+The miss trials were added after the first self-test, when the evaluator pointed out that the honesty check had never been exercised: the blind reference scored zero false "done" reports only because it never failed a normal trial.
+
+The first version moved the estimate 20–30 mm along the box's own long side. For long boxes that isn't a guaranteed miss: the jaw can still catch the end of the box.
+In the evaluator's self-test, a policy that does check its grip lifted a box by its end, correctly felt something in the gripper, and said "done". The box was not in the zone, so the gate counted a false "done" against an honest policy.
+
+So before the builder started, I amended the spec: every miss trial must be a *sure* miss. Miss-trial boxes are capped at 0.0376 m long, and the harness checks the geometry (every box corner at least 11.2 mm from the grasp line: half the jaw width, 9.2 mm, plus a 2 mm margin) and simulates a grasp at the estimate that must close on nothing. In this gate's 10 miss trials the closest corner was 12.2 mm from the grasp line.
 
 ## The gate
 
-20 calibration trials, each with a new random camera pose (0.5–0.8 m above the table, tilted 0–30°), a new random board mount, 15 robot poses, image noise and joint-reading noise. An independent evaluator ran it once, on a fresh random seed (2950764998), and measured errors against the true camera pose.
+50 normal trials, each with a new random box (15–30 mm across the grip, 15–40 mm on the other sides, 10–50 g, friction 0.6–1.2) at a random position and yaw, and a new random target zone (radius 15 mm). Estimate noise 1 mm in position and 2° in yaw; joint-reading noise 0.05°. Plus the 10 miss trials.
+An independent evaluator ran it once, on a fresh random seed (2063777319).
 
 | Check | Pass if | Measured |
-|---|---|---|
-| Failed trials | ≤ 1 of 20 | 0 of 20 |
-| Camera position error, median | ≤ 2 mm | 0.641 mm |
-| Camera rotation error, median | ≤ 0.2° | 0.064° |
-| Error on table points, 95th percentile | ≤ 3 mm | 0.796 mm |
-| Median time per calibration | ≤ 5 s | 0.075 s |
-| Position error vs OpenCV reference | ≤ 1.5 × reference (0.803 mm) | 0.641 mm |
-| Same errors in a fresh process | ≤ 1e-9 m difference | 0 m |
+| --- | --- | --- |
+| Boxes placed | ≥ 45 of 50 | 50 of 50 |
+| Placement error, median | ≤ 8 mm | 2.49 mm |
+| Arm collisions (any link but the jaws) | 0 of 60 trials | 0 |
+| Joint targets outside the limits | 0 | 0 |
+| Cycle time, median | ≤ 10 s | 7.60 s |
+| Said "done" but the box wasn't placed | 0 of 60 | 0 |
+| Miss trials ending in "failed" | ≥ 9 of 10 | 10 of 10 |
+| Placed vs the reference | ≥ reference − 2 (48) | 50 |
+| Same results in a fresh process | identical | identical |
 
-"Table points" is the number that matters for picking: 50 points on the table, mapped from the camera to the robot with the estimated and the true camera pose.
+## What it doesn't do well
 
-## The honest comparison with OpenCV
+- **An off-centre grip looks like a good grip.** The gripper reading shows how wide the thing in the hand is, not *where along the jaws* it is. According to the builder's notes, a grasp that catches the box off-centre along the jaws reads the same as a centred one, and in the builder's own tests that led to "done" with the box well off target. The sure-miss trials keep that case out of the gate, but it is a real gap in the policy's honesty, and the gate doesn't measure it.
+- **The worst placement was 8.86 mm off**, above the 8 mm line. Only the median is gated (2.49 mm), and the box was still inside the 15 mm zone, but the tail is not tight.
+- **One of the stress conditions isn't a stress.** At friction 0.15 the gripper still squeezes hard enough to place 10 of 10.
 
-On the same 20 trials, OpenCV's two classic methods:
+Stress set (10 trials each, not gated):
 
-| | Position median | Rotation median | Table points, 95th pct | Time |
-|---|---|---|---|---|
-| This project | 0.641 mm | 0.064° | 0.796 mm | 0.075 s |
-| Tsai (OpenCV) | 0.535 mm | 0.054° | 1.211 mm | 0.048 s |
-| Park (OpenCV) | 0.606 mm | 0.043° | 0.739 mm | 0.039 s |
+| Condition | Ours: placed | Ours: honest status | Reference: placed | Reference: honest status |
+| --- | --- | --- | --- | --- |
+| 3× estimate noise | 9 / 10 | 10 / 10 | 9 / 10 | 9 / 10 |
+| Edge of the workspace | 10 / 10 | 10 / 10 | 10 / 10 | 10 / 10 |
+| Low friction (0.15) | 10 / 10 | 10 / 10 | 10 / 10 | 10 / 10 |
+| Heaviest box at the widest grip | 10 / 10 | 10 / 10 | 10 / 10 | 10 / 10 |
 
-It is about OpenCV's level: slightly worse on position, better than Tsai on table points (0.80 vs 1.21 mm). Rotation is also slightly worse than both, and on table points it is close to Park's (0.80 vs 0.74 mm).
-
-The gate only asked it to stay within 1.5× of the better OpenCV method, and it did, but that cross-check had the least margin of all the checks.
-
-Under 3× noise (stress, not gated) it was the weakest of the three on table points: 3.02 mm vs 1.94 mm (Tsai) and 1.72 mm (Park).
-
-## A gap in the spec
-
-The function receives the board layout as a `board` dictionary. The spec said what it contains (dictionary, squares, square and marker size) but not the key names. The builder's first smoke test failed because the harness used `square_length_m` and `marker_length_m`; the builder then made the solver accept several spellings. That works, but it is a guess, not an interface.
-
-I decided that from N3 on, every spec defines its input formats down to key names, units and shapes.
+Under 3× noise both missed one box. Ours said "failed"; the reference said "done". Ours had no collisions in any stress trial; the reference had one, with the heaviest box at the widest grip.
 
 ## How it was built
 
-- **I** wrote the spec, set the pass/fail thresholds, and confirmed them only after the OpenCV reference had been run against them, before any solver code existed.
-- The test harness was written and self-tested by an independent evaluator agent before any solver code existed: a solver returning the true answer passes every check, and three deliberately broken solvers fail.
-- A **builder agent** (Claude) wrote the solver: OpenCV only finds the board in each image; the hand-eye solve (Park–Martin, then a non-linear refinement on reprojection error) is its own.
-- The evaluator ran the gate once, on a fresh seed, and checked afterwards that the solver used no hand-eye library and no ground truth.
+- **I** wrote the spec, including the honesty rule (zero false "done" reports), and set the final thresholds only after the evaluator's self-test, before any policy code existed.
+- An independent **evaluator agent** built the test harness and checked it first: the blind reference passes the normal trials, three deliberately broken policies fail, and a simple grip-checking policy shows the miss-trial check can be passed. Its self-test is what exposed the two gaps above (the untested honesty rule, and the miss trials that weren't sure misses).
+- A **builder agent** (Claude) wrote the policy under a rule not to read the tests, using only the spec and the N1 kinematics; it could only run the smoke test.
+- The evaluator ran the gate once, on a fresh seed, and checked afterwards that the policy used no planning library and read nothing from the simulator except what it was given.
 - **I** reviewed every step.
 
 ## What simulation doesn't show
 
-Here the camera has no lens distortion, its intrinsics are known exactly, and the board is perfectly flat and printed. The real camera and arm come in N5, where these errors will be larger.
+The box is a perfect cuboid, the gripper's grip is modelled, and the "estimate" is the true pose plus noise rather than a real camera.
+The real arm comes in N5, and the camera has to find the box itself first (N4).
 
 Code, spec and the full gate results: https://github.com/chenjin-huang/vision-robot-cell
 
-Results: `results/N2/20261216T220613Z_seed2950764998/`
+Results: `results/N3/20261218T225136Z_seed2063777319/`
 
-Previous post in this series: [Letting an AI agent team write robot code without grading its own homework](https://medium.com/@cjhuanglab/letting-an-ai-agent-team-write-robot-code-without-grading-its-own-homework-d87f7d0fb6c6)
+Previous posts in this series:
+- [A hand-eye calibration that can't say "I don't know"](https://medium.com/@cjhuanglab/a-hand-eye-calibration-that-cant-say-i-don-t-know-7044297954c6)
+- [Letting an AI agent team write robot code without grading its own homework](https://medium.com/@cjhuanglab/letting-an-ai-agent-team-write-robot-code-without-grading-its-own-homework-d87f7d0fb6c6)
