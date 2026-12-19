@@ -1,0 +1,26 @@
+title: A pick-and-place robot that knows when it missed
+description: Milestone 3 of my vision-guided robot cell. On normal trials it can't
+  be told apart from a blind script; only the miss trials show the difference.
+tags:
+- robotics
+- simulation
+- ai
+- python
+hashnode_tags:
+- Robotics
+- Simulation
+- AI
+- Python
+- Machine Learning
+canonical_url: https://medium.com/@cjhuanglab/a-pick-and-place-robot-that-knows-when-it-missed-fd7ec8445d62
+canonical_name: Medium
+publish: true
+platforms:
+  medium:
+    url: https://medium.com/@cjhuanglab/a-pick-and-place-robot-that-knows-when-it-missed-fd7ec8445d62
+  devto:
+    id: 5307404
+    url: https://dev.to/cjhuanglab/a-pick-and-place-robot-that-knows-when-it-missed-1pco
+  hashnode:
+    id: null
+    url: null
