@@ -1,0 +1,26 @@
+title: The camera finds the box, and says so when there isn't one
+description: Milestone 4a of my vision-guided robot cell. Shown 100 empty tables it
+  invented no boxes, and the whole camera-to-gripper chain placed 49 of 50.
+tags:
+- robotics
+- computervision
+- opencv
+- ai
+hashnode_tags:
+- Robotics
+- Computer Vision
+- OpenCV
+- AI
+- Machine Learning
+canonical_url: https://medium.com/@cjhuanglab/the-camera-finds-the-box-and-says-so-when-there-isnt-one-eb48bd7322f0
+canonical_name: Medium
+publish: true
+platforms:
+  medium:
+    url: https://medium.com/@cjhuanglab/the-camera-finds-the-box-and-says-so-when-there-isnt-one-eb48bd7322f0
+  devto:
+    id: 5315086
+    url: https://dev.to/cjhuanglab/the-camera-finds-the-box-and-says-so-when-there-isnt-one-8gf
+  hashnode:
+    id: null
+    url: null
