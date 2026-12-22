@@ -129,7 +129,7 @@ I stopped at the two loops I had set (Decision 4) and didn't change the limits a
 
 The good-only stress result shows why the split size matters. With only 7–18 good images per split, even a threshold set from good parts alone is too noisy: one high or low good score moves it a long way.
 
-A possible follow-up, not started: set the threshold from hundreds of good parts held out of training, instead of a few labelled test images per split. It would be a new milestone with its own spec.
+A possible follow-up, not started: set the threshold from dozens of good parts held out of training, instead of a few labelled test images per split. It would be a new milestone with its own spec.
 
 Code, spec and both gate results: https://github.com/chenjin-huang/vision-robot-cell
 
