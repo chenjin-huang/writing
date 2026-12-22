@@ -1,0 +1,27 @@
+title: The scores were good enough. The threshold wasn't.
+description: Milestone 4b of my vision-guided robot cell, a defect detector on real
+  images. Its scores would pass; the threshold set from a few labelled examples did
+  not.
+tags:
+- computervision
+- machinelearning
+- manufacturing
+- ai
+hashnode_tags:
+- Computer Vision
+- Machine Learning
+- Anomaly Detection
+- Manufacturing
+- AI
+canonical_url: https://medium.com/@cjhuanglab/the-scores-were-good-enough-the-threshold-wasnt-012527dab1c5
+canonical_name: Medium
+publish: true
+platforms:
+  medium:
+    url: https://medium.com/@cjhuanglab/the-scores-were-good-enough-the-threshold-wasnt-012527dab1c5
+  devto:
+    id: 5334251
+    url: https://dev.to/cjhuanglab/the-scores-were-good-enough-the-threshold-wasnt-1991
+  hashnode:
+    id: null
+    url: null
